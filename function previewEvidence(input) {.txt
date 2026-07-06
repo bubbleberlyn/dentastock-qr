@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+      <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    body { background-color: #f4f6f9; font-family: 'Chula', sans-serif; padding: 10px; }
+    .card-custom { background: white; border-radius: 15px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); padding: 25px; margin-bottom: 20px; }
+    .step-box { background: #f8f9fa; border-radius: 12px; padding: 15px; margin-bottom: 12px; border-left: 5px solid #0d6efd; }
+    .defect-box { background: #fff3f3; border-radius: 12px; padding: 15px; margin-bottom: 12px; border-left: 5px solid #dc3545; border-right: 1px solid #f5c2c7; border-top: 1px solid #f5c2c7; border-bottom: 1px solid #f5c2c7;}
+    .section-title { font-size: 1.1rem; font-weight: bold; color: #212529; margin-top: 20px; margin-bottom: 12px; border-bottom: 2px solid #dee2e6; padding-bottom: 6px; }
+    .job-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .mode-bar { text-align: center; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #ddd; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+    .preview-img { width: 70px; height: 70px; object-fit: cover; border-radius: 8px; margin-right: 5px; margin-bottom: 5px; border: 1px solid #ccc; }
+    /* สไตล์สำหรับตารางขนส่งแบบมินิมอล */
+    .delivery-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+    .delivery-row { background: white; cursor: pointer; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border-radius: 8px; transition: transform 0.2s; }
+    .delivery-row:hover { transform: scale(1.01); background: #fdfdfd; }
+    .delivery-cell { padding: 14px; border: none; }
+    .delivery-cell:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+    .delivery-cell:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+  :root {
+    --navy-blue: #2c3e50;
+    --mint-green: #2ed573;
+    --butter-yellow: #ffa502;
+    --pastel-red: #ff4757;
+    --bg-light: #f8f9fa;
+  }
+  body {
+    font-family: 'Kanit', sans-serif;
+    background-color: var(--bg-light);
+    color: var(--navy-blue);
+  }
+  
+  /* เมนูหลักแบบ Dashboard 4 ปุ่ม */
+  .dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 15px;
+    padding: 20px;
+  }
+  .dash-btn {
+    background: white;
+    border-radius: 16px;
+    padding: 25px 15px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border: 2px solid transparent;
+  }
+  .dash-btn:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+  }
+  .dash-btn.qc-mode { border-bottom: 5px solid var(--butter-yellow); }
+  .dash-btn.del-mode { border-bottom: 5px solid var(--mint-green); }
+  .dash-icon { font-size: 2.5em; margin-bottom: 10px; }
+  
+  /* สไตล์การ์ดงาน (List View) */
+  .job-card {
+    background: #fff;
+    border-radius: 14px;
+    padding: 15px;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    border-left: 5px solid var(--navy-blue);
+  }
+  
+  /* QC: กล่องตรวจแยกชิ้น (Dynamic Blocks) */
+  .qc-item-box {
+    background: #fff;
+    border: 2px dashed #dcdde1;
+    border-radius: 12px;
+    padding: 15px;
+    margin-bottom: 15px;
+    position: relative;
+  }
+  .qc-item-header {
+    font-weight: 600;
+    color: var(--navy-blue);
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+  }
+  
+  /* ปุ่มสถานะ QC */
+  .status-btn-group { display: flex; gap: 10px; }
+  .btn-status {
+    flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #ddd;
+    background: #f1f2f6; font-weight: 500; cursor: pointer; transition: 0.2s;
+  }
+  .btn-status.active-pass { background: var(--mint-green); color: white; border-color: var(--mint-green); }
+  .btn-status.active-reject { background: var(--pastel-red); color: white; border-color: var(--pastel-red); }
+  
+  /* กล่องอัปโหลดรูป */
+  .photo-upload-btn {
+    display: inline-block; background: #e8f4fd; color: #2980b9;
+    padding: 8px 15px; border-radius: 8px; font-size: 0.9em; cursor: pointer;
+  }
+  .photo-preview {
+    max-width: 100px; max-height: 100px; border-radius: 8px; margin-top: 10px; display: none;
+  }
+  
+  /* ฟอร์มและปุ่มทั่วไป */
+  .form-control {
+    width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #dcdde1;
+    font-family: 'Kanit', sans-serif; box-sizing: border-box; margin-bottom: 15px;
+  }
+  .btn-action {
+    width: 100%; padding: 15px; border-radius: 12px; font-size: 1.1em;
+    font-weight: 600; color: white; border: none; cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-top: 15px;
+  }
+  .btn-orange { background: var(--butter-yellow); }
+  .btn-green { background: var(--mint-green); }
+  
+  /* ซ่อนส่วนย่อย */
+  .claim-menu { display: none; margin-top: 15px; background: #fff9e6; padding: 15px; border-radius: 8px; }
+  .nav-top { display: flex; align-items: center; padding: 10px 0; font-weight: 600; cursor: pointer; color: #7f8c8d; }
+  </style>
+</head>
+<body>
+
+  <div class="mode-bar">
+    <button onclick="switchMode('admin')" class="btn btn-primary btn-lg">📋 จ่ายงาน</button>
+    <button onclick="switchMode('worker')" class="btn btn-success btn-lg">🛠️ ช่างรับงาน</button>
+    <button onclick="switchMode('qc')" class="btn btn-danger btn-lg text-white">🔍 ฝ่าย QC</button>
+    <button onclick="switchMode('delivery')" class="btn btn-info btn-lg text-white">🚚 Delivery 📦</button>
+  </div>
+
+  <div class="container" style="max-width: 800px;">
+    
+    <div id="adminPanel">
+      <div class="card-custom">
+        <h3 class="text-center fw-bold text-primary mb-4">⚙️ ระบบสร้างใบงาน</h3>
+        <form id="jobForm" onsubmit="submitForm(event)">
+          <div class="row g-2">
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">รหัสงาน / JOB NO.</label><input type="text" id="jobNo" class="form-control" required></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">ชื่อลูกค้า (Customer)</label><input type="text" id="customer" class="form-control" required></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">ชิ้นงาน / Part No.</label><input type="text" id="partNo" class="form-control" required></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">เลขที่ PO</label><input type="text" id="poNo" class="form-control"></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">วันที่รับ PO</label><input type="date" id="receivedPo" class="form-control"></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">กำหนดส่ง (DUE DATE)</label><input type="date" id="dueDate" class="form-control" required></div>
+            <div class="col-md-6 mb-2"><label class="form-label small fw-bold">จำนวนผลิต (QTY)</label><input type="number" id="qty" class="form-control" required></div>
+            
+            <div class="col-md-6 mb-2">
+              <label class="form-label small fw-bold">วัสดุ (Material)</label>
+              <select id="materialDropdown" class="form-select" required onchange="checkCustomMaterial(this.value)">
+                <option value="" selected disabled>-- เลือกวัสดุ --</option>
+                <option value="AL5083">AL5083</option><option value="AL 6061">AL 6061</option><option value="SUS304">SUS304</option><option value="S45C">S45C</option>
+                <option value="custom">✏️ พิมพ์ระบุวัสดุเอง...</option>
+              </select>
+              <input type="text" id="customMaterialInput" class="form-control mt-2" placeholder="พิมพ์ชื่อวัสดุ..." style="display:none;">
+            </div>
+          </div>
+          
+          <div class="d-flex justify-content-between align-items-center mt-4">
+            <div class="section-title m-0" style="border:none;">ลำดับกระบวนการย่อย (ใส่ขั้นตอน QC ไว้ลำดับท้ายด้วย)</div>
+            <button type="button" class="btn btn-sm btn-success" onclick="addStepRow()">+ เพิ่มขั้นตอน</button>
+          </div>
+          <div id="stepsContainer" class="mt-2"></div>
+          <button type="submit" id="submitBtn" class="btn btn-primary w-100 mt-4 py-2 fw-bold">💾 บันทึกและกระจายงาน</button>
+        </form>
+      </div>
+    </div>
+
+    <div id="workerPanel" style="display: none;">
+      <div class="card-custom">
+        <h3 class="text-center fw-bold text-success mb-4">🛠️ กระดานคิวงานของช่าง</h3>
+        <div class="mb-4">
+          <label class="form-label fw-bold">👤 เลือกชื่อของคุณ:</label>
+          <select id="workerSelect" onchange="fetchWorkerJobs()" class="form-select form-select-lg"></select>
+        </div>
+        <div id="jobCardsContainer"></div>
+      </div>
+    </div>
+
+    <div id="qcPanel" style="display: none;">
+      <div class="card-custom" style="border-top: 5px solid #dc3545;">
+        <h3 class="text-center fw-bold text-danger mb-4">🔍 โหมดตรวจสอบคุณภาพ (QC)</h3>
+        <div class="mb-3">
+          <label class="form-label fw-bold">👤 เลือกชื่อหัวหน้า/ผู้ตรวจ (QC):</label>
+          <select id="qcWorkerSelect" class="form-select mb-3"></select>
+
+          <label class="form-label fw-bold">เลือก JOB ที่รอการตรวจ:</label>
+          <div class="d-flex gap-2 mb-3">
+            <select id="qcJobSelect" class="form-select" onchange="loadQCJobDetails()">
+              <option value="">-- กำลังโหลดข้อมูล... --</option>
+            </select>
+            <button class="btn btn-outline-secondary" onclick="fetchQCJobs()">🔄 รีเฟรช</button>
+          </div>
+
+          <div id="qcActionBox" style="display:none;">
+            <div class="alert alert-warning p-2 small mb-3" id="qcJobInfoBox"></div>
+            <h5 class="fw-bold text-secondary">เลือกผลการตรวจสอบ:</h5>
+            <div class="d-flex gap-2 mb-3">
+              <button class="btn btn-success flex-fill fw-bold py-2" onclick="setQcMode('pass')">✅ ผ่าน (Pass)</button>
+              <button class="btn btn-danger flex-fill fw-bold py-2" onclick="setQcMode('reject')">🔴 ตีกลับ (Reject)</button>
+            </div>
+
+            <div id="qcPassBox" style="display:none;" class="p-3 bg-light rounded border border-success">
+              <label class="form-label fw-bold text-success">📸 ถ่ายรูปยืนยันงานสมบูรณ์ (ก่อนแพ็ค):</label>
+              <input type="file" id="qcPassImg" class="form-control mb-2" accept="image/*" multiple onchange="previewQcImg(this, 'pass')">
+              <div id="qcPassImgPreview" class="d-flex flex-wrap mb-3"></div>
+              <button class="btn btn-success w-100 fw-bold py-2" onclick="submitQCPass()">🏁 ยืนยันผ่าน QC & ส่งไปจัดส่ง</button>
+            </div>
+
+            <div id="qcRejectBox" style="display:none;" class="p-3 bg-light rounded border border-danger">
+              <label class="form-label fw-bold text-danger">ตีกลับไปให้ขั้นตอนไหนแก้ไข?</label>
+              <select id="qcRejectStep" class="form-select mb-2"></select>
+
+              <label class="form-label fw-bold text-danger">สาเหตุที่ตีกลับ / อาการเสีย:</label>
+              <textarea id="qcRejectReason" class="form-control mb-2" rows="2" placeholder="เช่น รอยขีดข่วน, ขนาดผิด..."></textarea>
+
+              <label class="form-label fw-bold text-danger">📸 ถ่ายรูปจุดที่มีปัญหา:</label>
+              <input type="file" id="qcRejectImg" class="form-control mb-2" accept="image/*" multiple onchange="previewQcImg(this, 'reject')">
+              <div id="qcRejectImgPreview" class="d-flex flex-wrap mb-3"></div>
+
+              <button class="btn btn-danger w-100 fw-bold py-2" onclick="submitQCReject()">🔴 ยืนยันตีกลับงานให้ช่าง</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="deliveryPanel" style="display: none;">
+      <h3 class="fw-bold text-center text-dark mb-4">🚚ระบบจัดส่งสินค้า</h3>
+      
+      <div id="deliveryDashboard">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="text-secondary small fw-bold">*แสดงเฉพาะงานที่ผลิตเสร็จและผ่าน QC แล้ว</span>
+          <button class="btn btn-sm btn-outline-info" onclick="fetchDeliveryJobs()">🔄 รีเฟรชรายการ</button>
+        </div>
+        <div id="deliveryListContainer">
+          </div>
+      </div>
+
+      <div id="deliveryUpdateForm" class="card-custom" style="display:none; border-top: 5px solid #0dcaf0;">
+        <div class="text-center mb-4">
+          <h3 class="fw-bold text-info m-0">🚚อัพเดตการจัดส่ง</h3>
+          <h4 class="fw-bold text-dark mt-1">JOB NO. <span id="delTextJobNo"></span></h4>
+        </div>
+
+        <h5 class="fw-bold text-primary border-bottom pb-2">📍 ดำเนินการจัดส่ง</h5>
+        <div class="mb-4">
+          <p class="mb-2"><b>สถานที่ส่งมอบ :</b> <span id="delTextCustomer" class="text-secondary"></span></p>
+          
+          <label class="form-label fw-bold small text-dark">จัดส่งโดย :</label>
+          <select id="delDriverSelect" class="form-select mb-2">
+            <option value="">-- เลือกชื่อคนขับ/คนส่ง --</option>
+          </select>
+
+          <label class="form-label fw-bold small text-dark">รถที่ใช้จัดส่ง :</label>
+          <select id="delVehicleSelect" class="form-select mb-3">
+            <option value="">-- เลือกทะเบียนรถ/คันรถ --</option>
+          </select>
+
+          <button id="startDelBtn" class="btn btn-warning w-100 fw-bold py-2" onclick="submitStartDelivery()">🚚เริ่มดำเนินการจัดส่ง💨</button>
+          <div id="delStartTimeBox" class="alert alert-secondary mt-2 p-2 text-center small" style="display:none;"></div>
+        </div>
+
+        <h5 class="fw-bold text-success border-bottom pb-2">📦 ส่งมอบงาน</h5>
+        <div class="mb-3">
+          <label class="form-label fw-bold small text-dark">ชื่อผู้รับมอบงาน :</label>
+          <input type="text" id="delReceiver" class="form-control mb-2" placeholder="พิมพ์ชื่อลูกน้องลูกค้าที่เซ็นรับงาน">
+
+          <label class="form-label fw-bold small text-dark">📸 หลักฐานการส่งมอบ :</label>
+          <p class="small text-danger mb-1">* รองรับการเปิดกล้องถ่ายสด และเลือกจากคลังภาพบน iOS/Android</p>
+          <input type="file" id="delImgMulti" class="form-control mb-2" accept="image/*" multiple onchange="previewDeliveryImages(this)">
+          <div id="delImgPreviewContainer" class="d-flex flex-wrap mb-4"></div>
+
+          <div class="row g-2">
+            <div class="col-6"><button class="btn btn-secondary w-100 fw-bold" onclick="backToDeliveryDashboard()">🔙 ย้อนกลับ</button></div>
+            <div class="col-6"><button id="finishDelBtn" class="btn btn-success w-100 fw-bold" onclick="submitFinishDelivery()">✅บันทึกจัดส่งสำเร็จ✅</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="actionControlModal" class="modal" tabindex="-1" style="background: rgba(0,0,0,0.6);">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold">⚙️ จัดการ JOB: <span id="ctrlJobNoText"></span></h5>
+          <button type="button" class="btn-close btn-close-white" onclick="document.getElementById('actionControlModal').style.display='none'"></button>
+        </div>
+        <div class="modal-body text-center p-4">
+          <p class="mb-3 fw-bold text-secondary">กระบวนการ: <span id="ctrlProcText"></span></p>
+          <button class="btn btn-warning btn-lg w-100 fw-bold mb-3 py-3" onclick="openStatusSubMenu()">🔄 อัปเดตสถานะงาน</button>
+          <button class="btn btn-success btn-lg w-100 fw-bold mb-3 py-3" onclick="openFinishSubMenu()">🏁 เสร็จสิ้น (ส่งต่อ)</button>
+          <button class="btn btn-danger btn-lg w-100 fw-bold py-3" onclick="openDefectSubMenu()">🚨 แจ้งงานเสีย (เก็บสถิติ)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="statusSubModal" class="modal" tabindex="-1" style="background: rgba(0,0,0,0.6); display:none;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-warning text-dark"><h5 class="modal-title fw-bold">🔄 อัปเดตสถานะ</h5><button type="button" class="btn-close" onclick="backToMainMenu('statusSubModal')"></button></div>
+        <div class="modal-body">
+          <select id="statusDropdown" class="form-select form-select-lg mb-3" onchange="checkCustomStatus(this.value)">
+            <option value="กำลังผลิต">▶️ กำลังผลิต</option><option value="รอ material เข้า">📦 รอ material เข้า</option><option value="รอแก้แบบ">📐 รอแก้แบบ</option><option value="custom">✏️ ระบุเอง...</option>
+          </select>
+          <div id="customStatusBox" style="display: none;"><input type="text" id="customStatusInput" class="form-control form-control-lg" placeholder="พิมพ์สถานะ..."></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" onclick="backToMainMenu('statusSubModal')">🔙 ย้อนกลับ</button><button class="btn btn-warning fw-bold px-4" onclick="submitStatusUpdate()">บันทึกสถานะ</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="finishSubModal" class="modal" tabindex="-1" style="background: rgba(0,0,0,0.6); display:none;">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header bg-success text-white"><h5 class="modal-title fw-bold">🏁 ยืนยันเสร็จสิ้น</h5><button type="button" class="btn-close btn-close-white" onclick="backToMainMenu('finishSubModal')"></button></div>
+        <div class="modal-body">
+          <label class="form-label fw-bold">📸 ถ่ายรูปผลงานก่อนส่งขั้นตอนต่อไป:</label>
+          <input type="file" id="imgMultiInput" class="form-control mb-3" accept="image/*" multiple onchange="previewMainImages(this)">
+          <div id="imagePreviewContainer" class="d-flex flex-wrap"></div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" onclick="backToMainMenu('finishSubModal')">🔙 ย้อนกลับ</button><button class="btn btn-success fw-bold px-4" onclick="submitFinishJob()">เสร็จสิ้น</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="defectSubModal" class="modal" tabindex="-1" style="background: rgba(0,0,0,0.6); display:none;">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header bg-danger text-white"><h5 class="modal-title fw-bold">🚨 บันทึกสถิติงานเสีย</h5><button type="button" class="btn-close btn-close-white" onclick="backToMainMenu('defectSubModal')"></button></div>
+        <div class="modal-body bg-light">
+          <div id="defectItemsContainer"></div><button class="btn btn-outline-danger w-100 fw-bold mt-2" onclick="addDefectRow()">+ เพิ่มรายการชิ้นที่เสีย</button>
+        </div>
+        <div class="modal-footer"><button class="btn btn-secondary" onclick="backToMainMenu('defectSubModal')">🔙 ย้อนกลับ</button><button class="btn btn-danger fw-bold px-4" onclick="submitDefectUpdate()">ส่งรายงาน</button></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let masterStaff = []; let masterProcesses = []; let masterCars = []; let stepCount = 0;
+    let actRow = 0; let actJob = ""; let actProc = ""; 
+    let base64ImagesArray = []; let defectCount = 0; let defectImagesMap = {}; 
+    let qcJobsData = []; let qcBase64 = []; 
+    
+    // ตัวแปรโหมด Delivery
+    let activeDeliveryJobs = [];
+    let selectedDeliveryJob = null;
+    let deliveryBase64Array = [];
+
+    window.onload = function() {
+      google.script.run.withSuccessHandler(function(data) {
+        masterStaff = data.staff; masterProcesses = data.processes; masterCars = data.cars;
+        let ws = document.getElementById("workerSelect"); let qcw = document.getElementById("qcWorkerSelect");
+        ws.innerHTML = '<option value="">-- เลือกชื่อของคุณ --</option>'; qcw.innerHTML = '<option value="">-- เลือกชื่อหัวหน้า QC --</option>';
+        masterStaff.forEach(name => { ws.innerHTML += `<option value="${name}">${name}</option>`; qcw.innerHTML += `<option value="${name}">${name}</option>`; });
+        
+        // โหลดตัวเลือกสำหรับคนส่งและรถในหน้าเดลิเวอรี่
+        let dDriver = document.getElementById("delDriverSelect");
+        masterStaff.forEach(name => { dDriver.innerHTML += `<option value="${name}">${name}</option>`; });
+        let dCar = document.getElementById("delVehicleSelect");
+        masterCars.forEach(car => { dCar.innerHTML += `<option value="${car}">${car}</option>`; });
+
+        addStepRow();
+      }).getMasterJobData();
+    });
+function switchMode(mode) {
+  // บังคับเปลี่ยนหน้าจอตามปุ่มกดเมนูด้านบนของพี่แบบตรงล็อก
+  if (mode === 'admin') {
+    if(document.getElementById('adminPanel')) document.getElementById('adminPanel').style.display = 'block';
+    if(document.getElementById('workerPanel')) document.getElementById('workerPanel').style.display = 'none';
+    if(document.getElementById('qcListView')) document.getElementById('qcListView').style.display = 'none';
+    if(document.getElementById('delListView')) document.getElementById('delListView').style.display = 'none';
+  } else if (mode === 'worker') {
+    if(document.getElementById('adminPanel')) document.getElementById('adminPanel').style.display = 'none';
+    if(document.getElementById('workerPanel')) document.getElementById('workerPanel').style.display = 'block';
+    if(document.getElementById('qcListView')) document.getElementById('qcListView').style.display = 'none';
+    if(document.getElementById('delListView')) document.getElementById('delListView').style.display = 'none';
+    if(typeof fetchWorkerJobs === "function") fetchWorkerJobs();
+  } else if (mode === 'qc') {
+    if(document.getElementById('adminPanel')) document.getElementById('adminPanel').style.display = 'none';
+    if(document.getElementById('workerPanel')) document.getElementById('workerPanel').style.display = 'none';
+    if(document.getElementById('qcListView')) document.getElementById('qcListView').style.display = 'block';
+    if(document.getElementById('delListView')) document.getElementById('delListView').style.display = 'none';
+    if(typeof loadPluginData === "function") loadPluginData();
+  } else if (mode === 'delivery') {
+    if(document.getElementById('adminPanel')) document.getElementById('adminPanel').style.display = 'none';
+    if(document.getElementById('workerPanel')) document.getElementById('workerPanel').style.display = 'none';
+    if(document.getElementById('qcListView')) document.getElementById('qcListView').style.display = 'none';
+    if(document.getElementById('delListView')) document.getElementById('delListView').style.display = 'block';
+    if(typeof loadPluginData === "function") loadPluginData();
+  }
+}
+
+    function checkCustomMaterial(val) { document.getElementById("customMaterialInput").style.display = (val === 'custom') ? 'block' : 'none'; }
+
+    function addStepRow() {
+      stepCount++; let c = document.getElementById("stepsContainer"); let box = document.createElement("div");
+      box.className = "step-box"; box.id = `step_box_${stepCount}`;
+      let pOpt = `<option value="" selected disabled>-- เลือกกระบวนการ --</option>` + masterProcesses.map(p => `<option value="${p}">${p}</option>`).join('');
+      let wOpt = `<option value="" selected disabled>-- เลือกช่าง --</option>` + masterStaff.map(w => `<option value="${w}">${w}</option>`).join('');
+      box.innerHTML = `<div class="fw-bold text-secondary mb-2">ขั้นตอนที่ ${stepCount}</div><div class="row g-2"><div class="col-md-6"><label class="small fw-bold">กระบวนการ</label><select class="form-select p-name" required>${pOpt}</select></div><div class="col-md-6"><label class="small fw-bold">ผู้รับผิดชอบ</label><select class="form-select w-name" required>${wOpt}</select></div></div>${stepCount > 1 ? `<button type="button" class="btn btn-sm btn-outline-danger mt-2" onclick="document.getElementById('step_box_${stepCount}').remove()">ลบขั้นตอนนี้</button>` : ''}`;
+      c.appendChild(box);
+    }
+
+    function submitForm(event) {
+      event.preventDefault();
+      let mVal = document.getElementById("materialDropdown").value; if (mVal === "custom") mVal = document.getElementById("customMaterialInput").value;
+      let btn = document.getElementById("submitBtn"); btn.disabled = true; btn.innerText = "กำลังบันทึก... ⏳";
+      let steps = []; let boxes = document.getElementsByClassName("step-box");
+      for (let i = 0; i < boxes.length; i++) steps.push({ processName: boxes[i].querySelector(".p-name").value, workerName: boxes[i].querySelector(".w-name").value });
+      
+      let payload = { jobNo: document.getElementById("jobNo").value, customer: document.getElementById("customer").value, partNo: document.getElementById("partNo").value, poNo: document.getElementById("poNo").value, receivedPo: document.getElementById("receivedPo").value, dueDate: document.getElementById("dueDate").value, qty: document.getElementById("qty").value, material: mVal, timeHour: parseInt(document.getElementById("timeHour").value) || 0, timeMinute: parseInt(document.getElementById("timeMinute").value) || 0, steps: steps };
+      
+      google.script.run.withSuccessHandler(function(res) {
+        btn.className = "btn btn-success w-100 mt-4 py-2 fw-bold"; btn.innerText = "✅ บันทึกสำเร็จ!";
+        setTimeout(() => { document.getElementById("jobForm").reset(); document.getElementById("stepsContainer").innerHTML = ""; stepCount = 0; addStepRow(); btn.disabled = false; btn.className = "btn btn-primary w-100 mt-4 py-2 fw-bold"; btn.innerText = "💾 บันทึกและกระจายงาน"; }, 2000);
+      }).createNewJob(payload);
+    }
+
+    // Worker Functions
+    function fetchWorkerJobs() {
+      let wName = document.getElementById("workerSelect").value; let c = document.getElementById("jobCardsContainer");
+      if (!wName) { c.innerHTML = ""; return; }
+      c.innerHTML = "<div class='text-center my-4'><div class='spinner-border text-success'></div><p class='mt-2 text-secondary'>กำลังโหลดคิวงาน...</p></div>";
+      google.script.run.withSuccessHandler(function(jobs) {
+        if (jobs.length === 0) { c.innerHTML = "<div class='alert alert-secondary text-center fw-bold'>🎉 ไม่มีงานค้างในระบบแล้ว</div>"; return; }
+        c.innerHTML = "";
+        jobs.forEach(job => {
+          let bColor = (job.status === "รอดำเนินการ" || job.status === "รอคิวก่อนหน้า") ? "bg-primary" : (job.status === "ตีกลับแก้ไข" ? "bg-danger" : "bg-warning text-dark");
+          let card = `<div class="job-card"><div class="d-flex justify-content-between mb-2"><h4 class="text-primary fw-bold m-0">${job.jobNo}</h4><span class="badge ${bColor}">${job.status}</span></div><p class="m-1 small"><b>ขั้นตอน:</b> ${job.processName} (สเต็ป ${job.stepNo})</p><div class="mt-3">`;
+          if (!job.canStart) card += `<button class="btn btn-secondary w-100 py-2 fw-bold" disabled>⛔ รอคิว (${job.blockMsg})</button>`;
+          else card += `<button onclick="openControlMenu(${job.rowIdx}, '${job.jobNo}', '${job.processName}')" class="btn btn-success w-100 py-2 fw-bold">⚙️ จัดการงาน</button>`;
+          card += `</div></div>`; c.innerHTML += card;
+        });
+      }).getWorkerJobs(wName);
+    }
+
+    function openControlMenu(r, j, p) { actRow = r; actJob = j; actProc = p; document.getElementById("ctrlJobNoText").innerText = j; document.getElementById("ctrlProcText").innerText = p; document.getElementById("actionControlModal").style.display = "block"; }
+    function backToMainMenu(mid) { document.getElementById(mid).style.display = "none"; document.getElementById("actionControlModal").style.display = "block"; }
+    function openStatusSubMenu() { document.getElementById("actionControlModal").style.display = "none"; document.getElementById("statusSubModal").style.display = "block"; }
+    function checkCustomStatus(val) { document.getElementById("customStatusBox").style.display = (val === 'custom') ? 'block' : 'none'; }
+    
+    function submitStatusUpdate() {
+      let dValue = document.getElementById("statusDropdown").value; let finalStatus = (dValue === "custom") ? document.getElementById("customStatusInput").value : dValue;
+      if(!finalStatus) return alert("กรุณาระบุสถานะด้วยครับ");
+      document.getElementById("statusSubModal").style.display = "none"; document.getElementById("jobCardsContainer").innerHTML = "<div class='text-center my-4'><div class='spinner-border'></div></div>";
+      google.script.run.withSuccessHandler(function() { fetchWorkerJobs(); }).updateJobStatus(actRow, finalStatus, actJob, actProc, document.getElementById("workerSelect").value, null);
+    }
+
+    function openFinishSubMenu() { document.getElementById("actionControlModal").style.display = "none"; document.getElementById("finishSubModal").style.display = "block"; base64ImagesArray = []; document.getElementById("imagePreviewContainer").innerHTML=""; }
+    function previewMainImages(input) { let c = document.getElementById("imagePreviewContainer"); c.innerHTML = ""; base64ImagesArray = []; if (input.files) { Array.from(input.files).forEach(f => { let reader = new FileReader(); reader.onload = function(e) { let img = document.createElement("img"); img.src = e.target.result; img.className = "preview-img"; c.appendChild(img); base64ImagesArray.push({ base64: e.target.result }); }; reader.readAsDataURL(f); }); } }
+    function submitFinishJob() { document.getElementById("finishSubModal").style.display = "none"; document.getElementById("jobCardsContainer").innerHTML = "<div class='text-center my-4'><div class='spinner-border'></div></div>"; google.script.run.withSuccessHandler(function() { fetchWorkerJobs(); }).updateJobStatus(actRow, "เสร็จสมบูรณ์", actJob, actProc, document.getElementById("workerSelect").value, base64ImagesArray); }
+
+    // Defect Mode (Worker)
+    function openDefectSubMenu() { document.getElementById("actionControlModal").style.display = "none"; document.getElementById("defectSubModal").style.display = "block"; document.getElementById("defectItemsContainer").innerHTML = ""; defectCount = 0; defectImagesMap = {}; addDefectRow(); }
+    function addDefectRow() { defectCount++; let id = 'defect_box_' + defectCount; defectImagesMap[id] = []; let c = document.getElementById("defectItemsContainer"); let div = document.createElement("div"); div.className = "defect-box"; div.id = id; div.innerHTML = `<div class="d-flex justify-content-between mb-2"><span class="fw-bold text-danger">❌ ชิ้นเสียที่ ${defectCount}</span>${defectCount > 1 ? `<button type="button" class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('${id}').remove(); delete defectImagesMap['${id}'];">ลบ</button>` : ''}</div><textarea class="form-control mb-2 d-reason" rows="2" placeholder="สาเหตุ..."></textarea><input type="file" class="form-control mb-2" accept="image/*" multiple onchange="previewDefectImages(this, 'preview_${id}', '${id}')"><div id="preview_${id}" class="d-flex flex-wrap mb-2"></div><select class="form-select d-action"><option value="" selected disabled>-- วิธีแก้ --</option><option value="สั่ง material ผลิตใหม่">สั่ง material ใหม่</option><option value="ใช้ material stock ผลิตใหม่">ใช้ stock เดิม</option></select>`; c.appendChild(div); }
+    function previewDefectImages(input, pId, bId) { let c = document.getElementById(pId); c.innerHTML = ""; defectImagesMap[bId] = []; if (input.files) { Array.from(input.files).forEach(f => { let r = new FileReader(); r.onload = function(e) { let img = document.createElement("img"); img.src = e.target.result; img.className = "preview-img"; c.appendChild(img); defectImagesMap[bId].push({ base64: e.target.result }); }; r.readAsDataURL(f); }); } }
+    function submitDefectUpdate() {
+      let dList = []; let boxes = document.getElementById("defectItemsContainer").getElementsByClassName("defect-box");
+      for (let i=0; i<boxes.length; i++) { let r = boxes[i].querySelector(".d-reason").value; let a = boxes[i].querySelector(".d-action").value; if (!r || !a) return alert("กรอกข้อมูลให้ครบทุกชิ้นครับ!"); dList.push({ reason: r, action: a, imgDataArray: defectImagesMap[boxes[i].id] || [] }); }
+      document.getElementById("defectSubModal").style.display = "none"; document.getElementById("jobCardsContainer").innerHTML = "<div class='spinner-border'></div>";
+      google.script.run.withSuccessHandler(function() { fetchWorkerJobs(); }).submitDefectReport(actJob, actProc, document.getElementById("workerSelect").value, dList);
+    }
+
+    // QC Functions
+    function fetchQCJobs() {
+      let qSelect = document.getElementById("qcJobSelect"); qSelect.innerHTML = '<option value="">-- กำลังโหลด... --</option>'; document.getElementById("qcActionBox").style.display = "none";
+      google.script.run.withSuccessHandler(jobs => {
+        qcJobsData = jobs; qSelect.innerHTML = '<option value="">-- เลือก JOB ที่ต้องการตรวจ --</option>';
+        if(jobs.length === 0) qSelect.innerHTML = '<option value="">ไม่มีงานรอตรวจ</option>';
+        jobs.forEach((job, index) => { qSelect.innerHTML += `<option value="${index}">JOB: ${job.jobNo} (สเต็ปปัจจุบัน: ${job.activeStep.process})</option>`; });
+      }).getActiveJobsForQC();
+    }
+
+    function loadQCJobDetails() {
+      let idx = document.getElementById("qcJobSelect").value; let actionBox = document.getElementById("qcActionBox");
+      if(idx === "") { actionBox.style.display = "none"; return; }
+      let job = qcJobsData[idx]; actionBox.style.display = "block";
+      document.getElementById("qcJobInfoBox").innerHTML = `<b>JOB:</b> ${job.jobNo}<br><b>ขั้นตอนกำลังรอ:</b> ${job.activeStep.process}`;
+      let rStep = document.getElementById("qcRejectStep"); rStep.innerHTML = '<option value="">-- เลือกขั้นตอนที่ทำพัง / ต้องแก้ไข --</option>';
+      job.allSteps.forEach(s => { if (s.stepNo <= job.activeStep.stepNo) rStep.innerHTML += `<option value="${s.stepNo}|${s.worker}|${s.rowIdx}">${s.stepNo}. ${s.process} (ช่าง: ${s.worker})</option>`; });
+      setQcMode('');
+    }
+
+    function setQcMode(mode) {
+      document.getElementById("qcPassBox").style.display = mode === 'pass' ? 'block' : 'none';
+      document.getElementById("qcRejectBox").style.display = mode === 'reject' ? 'block' : 'none';
+      qcBase64 = []; document.getElementById("qcPassImgPreview").innerHTML = ""; document.getElementById("qcRejectImgPreview").innerHTML = "";
+    }
+
+    function previewQcImg(input, mode) {
+      let cId = mode === 'pass' ? "qcPassImgPreview" : "qcRejectImgPreview"; let c = document.getElementById(cId); c.innerHTML = ""; qcBase64 = [];
+      if (input.files) { Array.from(input.files).forEach(f => { let r = new FileReader(); r.onload = function(e) { let img = document.createElement("img"); img.src = e.target.result; img.className = "preview-img"; c.appendChild(img); qcBase64.push({ base64: e.target.result }); }; r.readAsDataURL(f); }); }
+    }
+
+    function submitQCPass() {
+      let qcWorker = document.getElementById("qcWorkerSelect").value; if (!qcWorker) return alert("เลือกชื่อหัวหน้า QC ด้านบนด้วยครับ");
+      if (qcBase64.length === 0) return alert("ถ่ายรูปยืนยันงานสมบูรณ์ด้วยครับ");
+      let job = qcJobsData[document.getElementById("qcJobSelect").value];
+      let btn = document.querySelector("#qcPassBox .btn-success"); btn.innerText = "กำลังอัปโหลด... ⏳"; btn.disabled = true;
+      google.script.run.withSuccessHandler(res => { alert("งานผ่าน QC ส่งต่อไปจัดส่งเรียบร้อย!"); fetchQCJobs(); btn.innerText = "🏁 ยืนยันผ่าน QC & ส่งไปจัดส่ง"; btn.disabled = false; }).updateJobStatus(job.activeStep.rowIdx, "เสร็จสมบูรณ์", job.jobNo, job.activeStep.process, qcWorker, qcBase64);
+    }
+
+    function submitQCReject() {
+      let qcWorker = document.getElementById("qcWorkerSelect").value; if (!qcWorker) return alert("เลือกชื่อหัวหน้า QC ด้วยครับ");
+      let job = qcJobsData[document.getElementById("qcJobSelect").value];
+      let rVal = document.getElementById("qcRejectStep").value; let reason = document.getElementById("qcRejectReason").value;
+      if (!rVal || !reason || qcBase64.length === 0) return alert("กรุณาเลือกขั้นตอน, ระบุสาเหตุ และถ่ายรูปจุดที่มีปัญหาให้ครบครับ");
+      let parts = rVal.split("|"); 
+      let btn = document.querySelector("#qcRejectBox .btn-danger"); btn.innerText = "กำลังอัปโหลด... ⏳"; btn.disabled = true;
+      google.script.run.withSuccessHandler(res => { alert(res); fetchQCJobs(); btn.innerText = "🔴 ยืนยันตีกลับงานให้ช่าง"; btn.disabled = false; }).processQCReject(job.jobNo, job.activeStep.rowIdx, parts[0], parts[1], parts[2], reason, qcWorker, qcBase64);
+    }
+
+    // ==========================================
+    // 🚚 โหมดใหม่: Delivery (ตารางมินิมอล + อัปเดต 2 จังหวะ)
+    // ==========================================
+    function fetchDeliveryJobs() {
+      let container = document.getElementById("deliveryListContainer");
+      container.innerHTML = "<div class='text-center py-4'><div class='spinner-border text-info'></div><p class='small mt-2 text-secondary'>กำลังค้นหางานที่ผ่าน QC...</p></div>";
+      
+      google.script.run.withSuccessHandler(function(jobs) {
+        activeDeliveryJobs = jobs;
+        if (jobs.length === 0) {
+          container.innerHTML = "<div class='alert alert-secondary text-center fw-bold'>🎉 ไม่มีงานค้างส่งในระบบแล้วครับ</div>";
+          return;
+        }
+        
+        let tableHtml = `<table class="delivery-table">`;
+        jobs.forEach((job, idx) => {
+          let badgeColor = job.deliveryStatus === "อยู่ระหว่างจัดส่ง" ? "bg-warning text-dark" : "bg-success";
+          let badgeText = job.deliveryStatus === "อยู่ระหว่างจัดส่ง" ? "🚚 กำลังไปส่ง" : "📦 รอส่ง";
+          
+          tableHtml += `
+            <tr class="delivery-row" onclick="openDeliveryJobDetails(${idx})">
+              <td class="delivery-cell fw-bold text-primary" style="width:20%;">${job.jobNo}</td>
+              <td class="delivery-cell" style="width:25%; font-size:0.9rem;"><b>จำนวน:</b> ${job.qty} ชิ้น</td>
+              <td class="delivery-cell fw-bold text-dark" style="width:35%; font-size:0.95rem;">${job.customer}</td>
+              <td class="delivery-cell text-end" style="width:20%; font-size:0.85rem;">
+                <span class="badge ${badgeColor} d-block mb-1">${badgeText}</span>
+                <span class="text-secondary">ส่ง: ${job.dueDate}</span>
+              </td>
+            </tr>
+          `;
+        });
+        tableHtml += `</table>`;
+        container.innerHTML = tableHtml;
+      }).getReadyToDeliverJobs();
+    }
+
+    function openDeliveryJobDetails(index) {
+      selectedDeliveryJob = activeDeliveryJobs[index];
+      
+      document.getElementById("deliveryDashboard").style.display = "none";
+      document.getElementById("deliveryUpdateForm").style.display = "block";
+      
+      // ผูกข้อมูลใส่หน้า UI ย่อย
+      document.getElementById("delTextJobNo").innerText = selectedDeliveryJob.jobNo;
+      document.getElementById("delTextCustomer").innerText = selectedDeliveryJob.customer; // ชื่อลูกค้าคือสถานที่ส่งมอบ
+      
+      // ล้างค่าฟอร์มเก่า
+      document.getElementById("delDriverSelect").value = "";
+      document.getElementById("delVehicleSelect").value = "";
+      document.getElementById("delReceiver").value = "";
+      document.getElementById("delImgMulti").value = "";
+      document.getElementById("delImgPreviewContainer").innerHTML = "";
+      deliveryBase64Array = [];
+
+      let startBtn = document.getElementById("startDelBtn");
+      let timeBox = document.getElementById("delStartTimeBox");
+
+      if (selectedDeliveryJob.deliveryStatus === "อยู่ระหว่างจัดส่ง") {
+        startBtn.disabled = true;
+        startBtn.innerText = "🚚 อยู่ระหว่างการจัดส่ง...";
+        timeBox.style.display = "block";
+        timeBox.innerText = "ออกเดินทางแล้ว (ตรวจเวลาสดได้ที่หน้า Google Sheet Jobs)";
+      } else {
+        startBtn.disabled = false;
+        startBtn.innerText = "🚚เริ่มดำเนินการจัดส่ง💨";
+        timeBox.style.display = "none";
+      }
+    }
+
+    function backToDeliveryDashboard() {
+      document.getElementById("deliveryUpdateForm").style.display = "none";
+      document.getElementById("deliveryDashboard").style.display = "block";
+      fetchDeliveryJobs();
+    }
+
+    function submitStartDelivery() {
+      let driver = document.getElementById("delDriverSelect").value;
+      let vehicle = document.getElementById("delVehicleSelect").value;
+      if (!driver || !vehicle) return alert("กรุณาเลือก ชื่อผู้จัดส่ง และ คันรถ/ทะเบียนรถ ก่อนออกเดินทางครับ!");
+
+      let btn = document.getElementById("startDelBtn");
+      btn.innerText = "กำลังบันทึกเวลาออกเดินทาง... ⏳";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(function(res) {
+        alert(res);
+        selectedDeliveryJob.deliveryStatus = "อยู่ระหว่างจัดส่ง";
+        document.getElementById("delStartTimeBox").style.display = "block";
+        document.getElementById("delStartTimeBox").innerText = "⏰ บันทึกเวลาเดินทางออกจากโรงงานเรียบร้อย!";
+        btn.innerText = "🚚 อยู่ระหว่างการจัดส่ง...";
+      }).startDelivery(selectedDeliveryJob.rowIdx, selectedDeliveryJob.jobNo, driver, vehicle);
+    }
+
+    function previewDeliveryImages(input) {
+      let container = document.getElementById("delImgPreviewContainer");
+      container.innerHTML = ""; deliveryBase64Array = [];
+      if (input.files) {
+        Array.from(input.files).forEach(file => {
+          let reader = new FileReader();
+          reader.onload = function(e) {
+            let img = document.createElement("img");
+            img.src = e.target.result; img.className = "preview-img";
+            container.appendChild(img);
+            deliveryBase64Array.push({ base64: e.target.result });
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+    }
+
+    function submitFinishDelivery() {
+      let driver = document.getElementById("delDriverSelect").value;
+      let vehicle = document.getElementById("delVehicleSelect").value;
+      let receiver = document.getElementById("delReceiver").value;
+
+      if (!driver || !vehicle) return alert("รบกวนเลือกคนส่งและรถในหัวข้อด้านบนก่อนครับ");
+      if (!receiver) return alert("กรุณาพิมพ์ ชื่อผู้รับมอบงาน ฝั่งลูกค้าด้วยครับ");
+      if (deliveryBase64Array.length === 0) return alert("กรุณาถ่ายรูปหรือเลือกรูปผลงาน/สินค้า ณ จุดส่งมอบเพื่อเป็นหลักฐานความสมบูรณ์!");
+
+      let btn = document.getElementById("finishDelBtn");
+      btn.innerText = "กำลังอัปโหลดรูปและปิดใบงาน... ⏳";
+      btn.disabled = true;
+
+      google.script.run.withSuccessHandler(function(res) {
+        alert(res);
+        backToDeliveryDashboard();
+      }).finishDelivery(selectedDeliveryJob.rowIdx, selectedDeliveryJob.jobNo, driver, vehicle, receiver, deliveryBase64Array);
+    }
+  // ==========================================
+// 🌟 PLUGIN JS: โหมด QC & DELIVERY 🌟
+// ==========================================
+let masterData = {};
+let activeJob = {}; 
+let qcItemsData = []; // เก็บสถานะแยกชิ้นของ QC
+let delEvidenceBase64 = "";
+let delEvidenceName = "";
+
+// โหลดข้อมูลเมื่อเปิดหน้าเว็บ (ควรนำไปแทรกใน window.onload เดิมของคุณ)
+function loadPluginData() {
+  google.script.run.withSuccessHandler(data => {
+    masterData = data;
+    populateDropdowns();
+    renderQCList();
+    renderDelList();
+  }).getQCDeliveryMasterData();
+}
+// เรียกใช้ทันที (ถ้าคุณมี window.onload อยู่แล้ว ให้นำ loadPluginData() ไปใส่ในนั้นแทนนะคะ)
+setTimeout(loadPluginData, 1000); 
+
+// ฟังก์ชันสลับหน้าจอ (ซ่อนทุกหน้าแล้วโชว์หน้าที่ระบุ)
+function showView(viewId) {
+  // รวบรวม ID หน้าต่างทั้งหมด: ทั้งหน้าต่างใหม่ และหน้าต่างระบบเดิมของพี่ (เช่น adminPanel)
+  const views = ['mainDashboard', 'qcListView', 'qcDetailView', 'delListView', 'delDetailView', 'adminPanel', 'workerPanel'];
+  
+  views.forEach(id => {
+    let el = document.getElementById(id);
+    if(el) el.style.display = 'none';
+  });
+  
+  let targetEl = document.getElementById(viewId);
+  if(targetEl) targetEl.style.display = 'block';
+  window.scrollTo(0,0);
+}
+
+// นำข้อมูลลง Dropdown
+function populateDropdowns() {
+  const fill = (id, arr) => {
+    let el = document.getElementById(id);
+    if(!el) return;
+    el.innerHTML = '<option value="">-- เลือก --</option>';
+    arr.forEach(val => el.insertAdjacentHTML('beforeend', `<option value="${val}">${val}</option>`));
+  };
+  fill('qcStaff', masterData.staffs);
+  fill('delStaff', masterData.staffs);
+  fill('delCar', masterData.cars);
+}
+
+// ==========================================
+// ส่วนงาน QC & PACKING
+// ==========================================
+function renderQCList() {
+  let c = document.getElementById('qcListContainer');
+  c.innerHTML = '';
+  if(masterData.qcJobs.length === 0) return c.innerHTML = '<p style="text-align:center; color:#999;">🎉 ไม่มีงานค้างตรวจจ้า</p>';
+  
+  masterData.qcJobs.forEach(job => {
+    c.insertAdjacentHTML('beforeend', `
+      <div class="job-card" onclick='openQCDetail(${JSON.stringify(job)})'>
+        <div>
+          <div style="font-weight:bold; color:var(--navy-blue);">📦 ${job.jobId}</div>
+          <div style="font-size:0.9em; color:#7f8c8d;">ลูกค้า: ${job.customer}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:bold; color:var(--butter-yellow);">${job.qty} ชิ้น</div>
+          <div style="font-size:0.8em; color:#95a5a6;">DUE: ${job.due}</div>
+        </div>
+      </div>
+    `);
+  });
+}
+
+function openQCDetail(job) {
+  activeJob = job;
+  document.getElementById('qcJobHead').innerText = `JOB NO. ${job.jobId}`;
+  document.getElementById('qcCust').innerText = job.customer;
+  document.getElementById('qcMat').innerText = job.material;
+  document.getElementById('qcQty').innerText = job.qty;
+  document.getElementById('qcDue').innerText = job.due;
+  
+  // แตกกล่องตรวจตามจำนวนชิ้น (Dynamic Items)
+  let c = document.getElementById('qcItemsContainer');
+  c.innerHTML = '';
+  qcItemsData = [];
+  
+  let qtyNum = parseInt(job.qty) || 1;
+  let defectOptions = masterData.defectCauses.map(d => `<option value="${d}">${d}</option>`).join('');
+  let processOptions = masterData.processes.map(p => `<option value="${p}">${p}</option>`).join('');
+
+  for(let i=0; i<qtyNum; i++) {
+    qcItemsData.push({ status: '', base64: '', cause: '', action: '' });
+    
+    let html = `
+      <div class="qc-item-box" id="qcBox_${i}">
+        <div class="qc-item-header"><span>ชิ้นที่ ${i+1}</span>
+          <label class="photo-upload-btn">
+            <i class="fas fa-camera"></i> ถ่ายรูป
+            <input type="file" accept="image/*" capture="environment" style="display:none" onchange="previewQCPhoto(this, ${i})">
+          </label>
+        </div>
+        <img id="qcImg_${i}" class="photo-preview">
+        
+        <div class="status-btn-group" style="margin-top:10px;">
+          <button class="btn-status" id="btnPass_${i}" onclick="setQCStatus(${i}, 'Pass')">✨ Pass</button>
+          <button class="btn-status" id="btnRej_${i}" onclick="setQCStatus(${i}, 'Reject')">⚠️ Reject</button>
+        </div>
+        
+        <div class="claim-menu" id="claimMenu_${i}">
+          <label>สาเหตุที่เสีย:</label>
+          <select class="form-control" onchange="qcItemsData[${i}].cause = this.value">
+            <option value="">-- เลือกอาการเสีย --</option>${defectOptions}
+          </select>
+          <label>วิธีแก้ไข:</label>
+          <select class="form-control" onchange="qcItemsData[${i}].action = this.value">
+            <option value="">-- เลือกวิธีแก้ไข --</option>
+            <option value="ผลิตใหม่">🏭 ผลิตใหม่</option>
+            <optgroup label="ตีกลับขั้นตอน (ในโรงงาน)">${processOptions}</optgroup>
+            <optgroup label="เคลมซัพนอก ขั้นตอน (ส่งนอก)">${processOptions}</optgroup>
+          </select>
+        </div>
+      </div>
+    `;
+    c.insertAdjacentHTML('beforeend', html);
+  }
+  
+  checkQCPolicyDisplay();
+  showView('qcDetailView');
+}
+
+function previewQCPhoto(input, index) {
+  let file = input.files[0];
+  if(file) {
+    let reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById(`qcImg_${index}`).src = e.target.result;
+      document.getElementById(`qcImg_${index}`).style.display = 'block';
+      qcItemsData[index].base64 = e.target.result;
+    }
+    reader.readAsDataURL(file);
+  }
+}
+
+function setQCStatus(index, status) {
+  qcItemsData[index].status = status;
+  let btnPass = document.getElementById(`btnPass_${index}`);
+  let btnRej = document.getElementById(`btnRej_${index}`);
+  let claimMenu = document.getElementById(`claimMenu_${index}`);
+  
+  if(status === 'Pass') {
+    btnPass.classList.add('active-pass'); btnRej.classList.remove('active-reject');
+    claimMenu.style.display = 'none';
+  } else {
+    btnRej.classList.add('active-reject'); btnPass.classList.remove('active-pass');
+    claimMenu.style.display = 'block';
+  }
+  checkQCPolicyDisplay();
+}
+
+function checkQCPolicyDisplay() {
+  let hasPass = qcItemsData.some(i => i.status === 'Pass');
+  let hasReject = qcItemsData.some(i => i.status === 'Reject');
+  document.getElementById('qcPolicyBox').style.display = (hasPass && hasReject) ? 'block' : 'none';
+}
+
+function submitQC() {
+  let staff = document.getElementById('qcStaff').value;
+  if(!staff) return alert("โปรดเลือกชื่อผู้ตรวจสอบค่ะ");
+  
+  // เช็ก Error ดักการลืมถ่ายรูปหรือลืมกดสถานะ (Zero Error Strategy)
+  for(let i=0; i<qcItemsData.length; i++) {
+    let item = qcItemsData[i];
+    if(!item.status) return alert(`⚠️ ชิ้นที่ ${i+1} ยังไม่ได้เลือกสถานะ Pass/Reject ค่ะ`);
+    if(!item.base64) return alert(`📸 ชิ้นที่ ${i+1} ยังไม่ได้แนบรูปถ่ายหลักฐานค่ะ`);
+    if(item.status === 'Reject' && (!item.cause || !item.action)) return alert(`⚠️ ชิ้นที่ ${i+1} โปรดระบุสาเหตุและวิธีแก้ไขให้ครบถ้วนค่ะ`);
+  }
+  
+  let policy = document.querySelector('input[name="qcPolicy"]:checked').value;
+  let payload = { rowNum: activeJob.rowNum, jobId: activeJob.jobId, totalQty: activeJob.qty, qcStaff: staff, items: qcItemsData, deliveryPolicy: policy };
+  
+  document.body.style.cursor = 'wait';
+  google.script.run.withSuccessHandler(() => {
+    alert("✅ บันทึกผล QC เสร็จสมบูรณ์ ข้อมูลเข้าระบบเรียบร้อยค่ะ");
+    document.body.style.cursor = 'default';
+    loadPluginData(); // รีโหลดข้อมูลใหม่
+    showView('mainDashboard');
+  }).submitQCResults(payload);
+}
+
+// ==========================================
+// ส่วนงาน DELIVERY จัดส่ง
+// ==========================================
+function renderDelList() {
+  let c = document.getElementById('delListContainer');
+  c.innerHTML = '';
+  if(masterData.deliveryJobs.length === 0) return c.innerHTML = '<p style="text-align:center; color:#999;">🎉 ไม่มีงานค้างส่งจ้า</p>';
+  
+  masterData.deliveryJobs.forEach(job => {
+    let roundBadge = job.round === 2 ? `<span style="background:#ff4757; color:white; padding:2px 5px; border-radius:5px; font-size:0.7em;">เก็บตก</span>` : "";
+    c.insertAdjacentHTML('beforeend', `
+      <div class="job-card" style="border-left-color:var(--mint-green);" onclick='openDelDetail(${JSON.stringify(job)})'>
+        <div>
+          <div style="font-weight:bold; color:var(--navy-blue);">🚚 ${job.jobId} ${roundBadge}</div>
+          <div style="font-size:0.9em; color:#7f8c8d;"><i class="fas fa-map-marker-alt"></i> ${job.customer}</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-weight:bold; color:var(--mint-green);">${job.qty} ชิ้น</div>
+        </div>
+      </div>
+    `);
+  });
+}
+
+function openDelDetail(job) {
+  activeJob = job;
+  document.getElementById('delJobHead').innerText = `JOB NO. ${job.jobId}`;
+  document.getElementById('delPlace').innerText = job.customer;
+  document.getElementById('delQty').innerText = job.qty;
+  document.getElementById('delRoundBadge').style.display = job.round === 2 ? 'inline-block' : 'none';
+  
+  // รีเซ็ตฟอร์ม
+  document.getElementById('delStaff').value = "";
+  document.getElementById('delCar').value = "";
+  document.getElementById('delTimeStart').innerText = "ยังไม่เริ่ม";
+  document.getElementById('delTimeStart').style.color = "#7f8c8d";
+  document.getElementById('delReceiver').value = "";
+  document.getElementById('delEvidencePreview').style.display = "none";
+  delEvidenceBase64 = "";
+  delEvidenceName = "";
+  
+  document.getElementById('btnStartDel').disabled = false;
+  document.getElementById('btnStartDel').style.opacity = "1";
+  
+  showView('delDetailView');
+}
+
+function triggerStartDel() {
+  let staff = document.getElementById('delStaff').value;
+  let car = document.getElementById('delCar').value;
+  if(!staff || !car) return alert("⚠️ โปรดเลือกคนขับและรถก่อนเริ่มงานค่ะ");
+  
+  document.getElementById('btnStartDel').disabled = true;
+  document.getElementById('delTimeStart').innerText = "⌛ กำลังบันทึก...";
+  
+  google.script.run.withSuccessHandler(ts => {
+    document.getElementById('delTimeStart').innerText = ts;
+    document.getElementById('delTimeStart').style.color = "var(--mint-green)";
+    document.getElementById('btnStartDel').style.opacity = "0.6";
+  }).saveStartDelivery(activeJob.rowNum, staff, car, activeJob.round);
+}
+
